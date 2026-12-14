@@ -1,0 +1,50 @@
+[Unit]
+Description=patch-vault — hardened static release & BEP-19 WebSeed server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=patchvault
+Group=patchvault
+EnvironmentFile=-/etc/patch-vault/patch-vault.env
+
+# Binds loopback only (127.0.0.1:3045) by default.
+# Expose via Cloudflare Tunnel, Caddy, or nginx.
+ExecStart=/usr/local/bin/patch-vault serve \
+  --listen=${PATCH_VAULT_LISTEN} \
+  --data=${PATCH_VAULT_DATA} \
+  --default-project=${PATCH_VAULT_DEFAULT_PROJECT} \
+  --read-rpm=${PATCH_VAULT_READ_RPM} \
+  --write-rpm=${PATCH_VAULT_WRITE_RPM} \
+  --max-conc-read=${PATCH_VAULT_MAX_CONC_READ} \
+  --max-conc-write=${PATCH_VAULT_MAX_CONC_WRITE}
+
+Restart=on-failure
+RestartSec=5s
+
+# Systemd sandboxing (zero capabilities, read-only rootfs, bounded memory)
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6
+SystemCallArchitectures=native
+ReadWritePaths=/var/lib/patch-vault
+UMask=0077
+MemoryMax=128M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

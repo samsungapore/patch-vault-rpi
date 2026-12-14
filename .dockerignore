@@ -1,0 +1,10 @@
+.git
+bin
+dist
+data
+deploy
+scripts
+*.token*
+.env
+.DS_Store
+._*

@@ -1,0 +1,18 @@
+# Example bare-metal cloudflared configuration for Raspberry Pi / Linux.
+# Benefits:
+#   - Zero open ports on your home router (outbound-only tunnel)
+#   - Hides home IP address + free edge TLS and DDoS mitigation
+#
+# Note: Cloudflare's free tier limits inbound HTTP upload requests (PUT/POST) to
+# 100 MiB. To publish files larger than 100 MiB, upload locally over LAN/SSH to
+# http://127.0.0.1:3045 — public GET downloads are unaffected by this limit.
+
+tunnel: <TUNNEL-UUID>
+credentials-file: /etc/cloudflared/<TUNNEL-UUID>.json
+
+ingress:
+  - hostname: files.example.com
+    service: http://127.0.0.1:3045
+    originRequest:
+      noTLSVerify: false
+  - service: http_status:404

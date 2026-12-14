@@ -1,0 +1,10 @@
+bin/
+dist/
+data/
+*.token*
+.env
+.env.*
+!.env.example
+.DS_Store
+._*
+*.log

@@ -1,0 +1,76 @@
+services:
+  patch-vault:
+    build: .
+    container_name: patch-vault
+    restart: unless-stopped
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 64
+    command:
+      - serve
+      - --listen=0.0.0.0:3045
+      - --allow-non-loopback
+      - --trusted-proxy-cidrs=172.16.0.0/12,10.0.0.0/8
+      - --data=/data
+      # Optional: uncomment to redirect GET / to a default project index
+      # - --default-project=my-project
+    ports:
+      # Bind loopback only on the host (always front with HTTPS reverse proxy or tunnel)
+      - "127.0.0.1:3045:3045"
+    volumes:
+      # On a Raspberry Pi, point to an external USB SSD/drive mount (e.g., /mnt/usb/patch-vault)
+      # rather than the microSD card. Initialize ownership with: sudo chown 65532:65532 ./data
+      - ./data:/data
+
+  # Option 1 (recommended): expose over HTTPS with zero open router ports via Cloudflare Tunnel
+  # Start with: CLOUDFLARE_TUNNEL_TOKEN=... docker compose --profile cloudflared up -d
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: patch-vault-cloudflared
+    profiles: ["cloudflared"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      - patch-vault
+
+  # Option 2: direct Let's Encrypt HTTPS via Caddy (requires ports 80/443 forwarded on your router)
+  # Start with: docker compose --profile caddy up -d
+  caddy:
+    image: caddy:2-alpine
+    container_name: patch-vault-caddy
+    profiles: ["caddy"]
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 96m
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - patch-vault
+
+volumes:
+  caddy_data:
+  caddy_config:

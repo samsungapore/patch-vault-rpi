@@ -1,0 +1,17 @@
+# Replace files.example.com with your domain (or Dynamic DNS hostname).
+# Caddy handles Let's Encrypt HTTPS certificates and renewals automatically.
+
+files.example.com {
+    # For Docker Compose, use: reverse_proxy patch-vault:3045
+    # For bare-metal systemd, use: reverse_proxy 127.0.0.1:3045
+    reverse_proxy 127.0.0.1:3045 {
+        # Stream directly without buffering large payloads on the microSD card
+        flush_interval -1
+        header_up X-Real-IP {remote_host}
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        -Server
+    }
+}
